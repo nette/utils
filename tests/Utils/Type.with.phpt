@@ -44,6 +44,15 @@ testTypeHint('string|int', Type::fromString('string')->with(Type::fromString('in
 // mixed
 testTypeHint('mixed', Type::fromString('string')->with('mixed'));
 testTypeHint('mixed', Type::fromString('mixed')->with('null'));
+testTypeHint('MIXED', Type::fromString('MIXED')->with('null'));
+testTypeHint('Mixed', Type::fromString('Mixed')->with('?int'));
+testTypeHint('?int', Type::fromString('int')->with('NULL'));
+
+// null only once
+testTypeHint('int|string|null', Type::fromString('int|string')->with('string|null'));
+testTypeHint('int|string|NULL', Type::fromString('int|string')->with('string|NULL'));
+testTypeHint('int|string|NULL', Type::fromString('int|NULL')->with('?string'));
+Assert::false(Type::fromString('int|string')->with('string|null')->allows('float'));
 
 // Already allows - returns same instance
 $type = Type::fromString('string');

@@ -42,6 +42,13 @@ Assert::same(['Bar', 'Foo'], $type->getNames());
 Assert::same('Bar&Foo', (string) $type);
 
 
+// standalone null
+$type = Type::fromReflection(new ReflectionFunction(function (): null {}));
+
+Assert::same(['null'], $type->getNames());
+Assert::same('null', (string) $type);
+
+
 // tentative type
 $type = Type::fromReflection(new ReflectionMethod(ArrayObject::class, 'count'));
 Assert::same('int', (string) $type);
