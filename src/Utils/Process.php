@@ -232,6 +232,7 @@ final class Process
 	 * Finishes the process by waiting for its completion. While waiting, the captured output is read
 	 * continuously and kept in memory; an optional callback is invoked with each new output/error chunk.
 	 * @param  (\Closure(string, string): void)|null  $callback
+	 * @param-immediately-invoked-callable  $callback
 	 */
 	public function wait(?\Closure $callback = null): void
 	{
