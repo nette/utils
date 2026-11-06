@@ -12,7 +12,6 @@ use Nette;
 
 /**
  * Enhanced caching iterator with first/last/counter tracking.
- *
  * @template TKey
  * @template TValue
  * @extends \CachingIterator<TKey, TValue, \Iterator<TKey, TValue>>

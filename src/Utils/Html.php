@@ -14,7 +14,6 @@ use const ENT_HTML5, ENT_QUOTES;
 
 /**
  * Generates HTML elements with automatic attribute escaping.
- *
  * @property ?string $accept
  * @property ?string $accesskey
  * @property ?string $action
@@ -122,7 +121,6 @@ use const ENT_HTML5, ENT_QUOTES;
  * @property ?string $value
  * @property ?int    $width
  * @property ?string $wrap
- *
  * @method self accept(?string $val)
  * @method self accesskey(?string $val, bool $state = null)
  * @method self action(?string $val)
@@ -228,10 +226,8 @@ use const ENT_HTML5, ENT_QUOTES;
  * @method self value(?string $val)
  * @method self width(?int $val)
  * @method self wrap(?string $val)
- *
  * @method static static text(mixed $text)
  * @method static static html(mixed $html)
- *
  * @implements \IteratorAggregate<int, self|string>
  * @implements \ArrayAccess<int, self|string>
  */
@@ -508,7 +504,7 @@ class Html implements \ArrayAccess, \Countable, \IteratorAggregate, HtmlStringab
 			}
 		}
 
-		if (count($args) === 0) { // invalid
+		if ($args === []) { // invalid
 
 		} elseif (count($args) === 1) { // set
 			$this->attrs[$m] = $args[0];

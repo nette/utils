@@ -12,7 +12,6 @@ use Nette;
 
 /**
  * Paginating math.
- *
  * @property   int $page
  * @property-read int $firstPage
  * @property-read ?int $lastPage
