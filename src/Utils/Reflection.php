@@ -37,7 +37,7 @@ final class Reflection
 	{
 		if ($param->isDefaultValueConstant()) {
 			$const = $orig = $param->getDefaultValueConstantName();
-			$pair = explode('::', $const);
+			$pair = explode('::', $const ?? '');
 			if (isset($pair[1])) {
 				$pair[0] = Type::resolve($pair[0], $param);
 				try {
@@ -49,15 +49,15 @@ final class Reflection
 
 				return $rcc->getValue();
 
-			} elseif (!defined($const)) {
-				$const = substr((string) strrchr($const, '\\'), 1);
+			} elseif (!defined($const ?? '')) {
+				$const = substr((string) strrchr($const ?? '', '\\'), 1);
 				if (!defined($const)) {
 					$name = self::toString($param);
 					throw new \ReflectionException("Unable to resolve constant $orig used as default value of $name.");
 				}
 			}
 
-			return constant($const);
+			return constant($const ?? '');
 		}
 
 		return $param->getDefaultValue();

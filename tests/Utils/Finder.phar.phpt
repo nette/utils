@@ -2,7 +2,6 @@
 
 /**
  * Test: Nette\Utils\Finder browsing PHAR.
- *
  * @phpIni phar.readonly=0
  */
 

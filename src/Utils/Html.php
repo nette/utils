@@ -15,7 +15,6 @@ use const ENT_HTML5, ENT_QUOTES;
 
 /**
  * HTML helper.
- *
  * @property string|null $accept
  * @property string|null $accesskey
  * @property string|null $action
@@ -123,7 +122,6 @@ use const ENT_HTML5, ENT_QUOTES;
  * @property string|null $value
  * @property int|null    $width
  * @property string|null $wrap
- *
  * @method self accept(?string $val)
  * @method self accesskey(?string $val, bool $state = null)
  * @method self action(?string $val)
@@ -482,7 +480,7 @@ class Html implements \ArrayAccess, \Countable, \IteratorAggregate, HtmlStringab
 			}
 		}
 
-		if (count($args) === 0) { // invalid
+		if ($args === []) { // invalid
 
 		} elseif (count($args) === 1) { // set
 			$this->attrs[$m] = $args[0];

@@ -20,7 +20,6 @@ use function extension_loaded, is_array, is_int, is_string;
  * $image->sharpen();
  * $image->send();
  * </code>
- *
  * @method Image affine(array $affine, ?array $clip = null)
  * @method void alphaBlending(bool $enable)
  * @method void antialias(bool $enable)
@@ -614,16 +613,7 @@ class Image
 			imagealphablending($output, true);
 		}
 
-		imagecopy(
-			$this->image,
-			$output,
-			$left,
-			$top,
-			0,
-			0,
-			$width,
-			$height,
-		);
+		imagecopy($this->image, $output, $left, $top, 0, 0, $width, $height);
 		return $this;
 	}
 

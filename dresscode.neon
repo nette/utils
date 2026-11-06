@@ -25,6 +25,10 @@ overrides:
 			- compilerOptimizations
 			- deprecations
 
+	- # null means that preg failed on invalid UTF-8, which must not pass as an empty string
+		paths: [src/Utils/DateTime.php, src/Utils/ObjectHelpers.php, src/Utils/Random.php]
+		upgrading: {php: {nullArgument: keep}}
+
 	- # constants published in upper case, where the case is part of the API
 		paths: [src/Utils/DateTime.php, src/Utils/Image.php, src/Utils/ImageType.php]
 		naming: {constant: keep}
