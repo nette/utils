@@ -236,7 +236,7 @@ final readonly class Type
 	}
 
 
-	#[\Deprecated('use isSimple()')]
+	#[\Deprecated('use isSimple()', since: '3.2.9')]
 	public function isSingle(): bool
 	{
 		return $this->singleName !== null;
