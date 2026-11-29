@@ -251,7 +251,12 @@ class Strings
 		}
 
 		if ($transliterator) {
-			$s = $transliterator->transliterate($s);
+			// long string by pieces, the transliterator needs quadratic time for a long run of some scripts (Greek)
+			$s = self::pcre('preg_replace_callback', [
+				'#^.{1,500}$|[^\x00-\x20]{1,500}\pM*+#Dsu',
+				fn(array $m) => $transliterator->transliterate($m[0]),
+				$s,
+			]);
 			// use iconv because The transliterator leaves some characters out of ASCII, eg → ʾ
 			if ($iconv === 'glibc') {
 				$s = strtr($s, '?', "\x01"); // temporarily hide ? to distinguish them from the garbage that iconv creates
