@@ -27,6 +27,17 @@ Assert::exception(function () {
 
 if (class_exists('Transliterator') && Transliterator::create('Any-Latin; Latin-ASCII')) {
 	Assert::same('Athena->Moskva', Strings::toAscii("\u{391}\u{3B8}\u{3AE}\u{3BD}\u{3B1}\u{2192}\u{41C}\u{43E}\u{441}\u{43A}\u{432}\u{430}")); // Αθήνα→Москва
+
+	Assert::same('b a', Strings::toAscii("\u{628} \u{64E}")); // short string is transliterated whole
+
+	// long run without whitespace is transliterated by pieces
+	$start = microtime(true);
+	Assert::same(str_repeat('O', 100000), Strings::toAscii(str_repeat("\u{3A9}", 100000))); // Ω
+	Assert::true(microtime(true) - $start < 5); // quadratic time would take over a minute
+	Assert::same(str_repeat('Athena', 500), Strings::toAscii(str_repeat("\u{391}\u{3B8}\u{3AE}\u{3BD}\u{3B1}", 500))); // Αθήνα
+	Assert::same('x' . str_repeat('ki', 400), Strings::toAscii('x' . str_repeat("\u{915}\u{93F}", 400))); // piece never ends inside a combining sequence, कि
+	Assert::same('x' . str_repeat('ris', 500), Strings::toAscii('x' . str_repeat("r\u{30C}i\u{301}s\u{30C}", 500)));
+	Assert::same('e', Strings::toAscii('e' . str_repeat("\u{301}", 100000)));
 }
 
 
