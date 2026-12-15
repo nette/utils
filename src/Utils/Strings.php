@@ -525,7 +525,7 @@ class Strings
 
 	/**
 	 * Splits the string by a regular expression. Expressions in parentheses will be captured and returned as well.
-	 * @return list<string>
+	 * @return ($captureOffset is true ? list<array{string, int}> : list<string>)
 	 */
 	public static function split(
 		string $subject,
@@ -552,7 +552,7 @@ class Strings
 	/**
 	 * Searches the string for the first match of the regular expression and returns
 	 * an array with the found expression and individual subexpressions, or null.
-	 * @return ?array<string>
+	 * @return ($captureOffset is true ? ?array<array{string, int}> : ?array<string>)
 	 */
 	public static function match(
 		string $subject,
@@ -589,7 +589,9 @@ class Strings
 	/**
 	 * Searches the string for all occurrences matching the regular expression and returns
 	 * an array of arrays containing the found expression and each subexpression.
-	 * @return ($lazy is true ? \Generator<int, array<string>> : list<array<string>>)
+	 * @return ($lazy is true
+	 *     ? ($captureOffset is true ? \Generator<int, array<array{string, int}>> : \Generator<int, array<string>>)
+	 *     : ($captureOffset is true ? list<array<array{string, int}>> : list<array<string>>))
 	 */
 	public static function matchAll(
 		string $subject,

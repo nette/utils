@@ -172,12 +172,6 @@ parameters:
 			path: src/Utils/ReflectionMethod.php
 
 		-
-			message: '#^Method Nette\\Utils\\Strings\:\:match\(\) should return array\<string\>\|null but returns array\<array\<int, int\|string\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Utils/Strings.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between string and false will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 1
