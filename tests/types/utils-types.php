@@ -284,6 +284,17 @@ function testStringsIndexOf(string $string): void
 }
 
 
+function testStringsCaptureOffset(string $string, string $pattern, bool $captureOffset): void
+{
+	assertType('array<array{string, int}|string>|null', Strings::match($string, $pattern, $captureOffset));
+	assertType('list<array<array{string, int}|string>>', Strings::matchAll($string, $pattern, $captureOffset));
+	assertType('list<array{string, int}|string>', Strings::split($string, $pattern, $captureOffset));
+	assertType('array<string>|null', Strings::match($string, $pattern, 0));
+	assertType('list<array<string>>', Strings::matchAll($string, $pattern, 0));
+	assertType('list<string>', Strings::split($string, $pattern, 0));
+}
+
+
 function testRandomGenerate(int $length): void
 {
 	assertType('non-empty-string', Random::generate());
