@@ -1,6 +1,9 @@
 Nette Utility Classes
 =====================
 
+> [!WARNING]
+> Version 3.1 has reached its end of support. Please upgrade to the [latest version](https://github.com/nette/utils).
+
 Introduction
 ------------
 
