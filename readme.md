@@ -1,6 +1,9 @@
 Nette Utility Classes
 =====================
 
+> [!WARNING]
+> Version 2.5 has not been supported since 12/2020. Please upgrade to the [latest version](https://github.com/nette/utils).
+
 If you like Nette, **[please make a donation now](https://nette.org/donate)**. Thank you!
 
 It requires PHP version 5.6 and supports PHP up to 8.0.
