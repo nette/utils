@@ -61,7 +61,7 @@ function testArraysMap(): void
 		assertType('1|2|3', $value);
 		return $value * 2;
 	});
-	assertType('array<0|1|2, float|int>', $result);
+	assertType('array<0|1|2, 2|4|6>', $result);
 }
 
 
@@ -69,7 +69,7 @@ function testArraysMap(): void
 function testArraysMapWithKeys(array $array): void
 {
 	$result = Arrays::mapWithKeys($array, fn($v, $k) => [$k, $v * 10]);
-	assertType('array<string, float|int>', $result);
+	assertType('array<string, int>', $result);
 }
 
 
@@ -191,7 +191,7 @@ function testIterablesFilter(iterable $iterable): void
 function testIterablesMap(iterable $iterable): void
 {
 	$result = Iterables::map($iterable, fn($v) => (string) $v);
-	assertType('Generator<int, string, mixed, mixed>', $result);
+	assertType('Generator<int, decimal-int-string, mixed, mixed>', $result);
 }
 
 
@@ -199,7 +199,7 @@ function testIterablesMap(iterable $iterable): void
 function testIterablesMapWithKeys(iterable $iterable): void
 {
 	$result = Iterables::mapWithKeys($iterable, fn($v, $k) => [$k, $v * 10]);
-	assertType('Generator<string, float|int, mixed, mixed>', $result);
+	assertType('Generator<string, int, mixed, mixed>', $result);
 }
 
 
