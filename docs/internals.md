@@ -205,9 +205,18 @@ subsystem). Its traps are behavioral, not structural:
 - **Piping transfers pipe ownership and is POSIX-only.** Passing a `Process` as
   `$stdin` hands over the source's STDOUT pipe — the source can no longer read
   its own output — and throws `NotSupportedException` on Windows.
-- **String/resource `$stdin` is written upfront, synchronously.** A large input
-  that the child does not read while filling its own output can block; pass
-  `null` and feed via `writeStdInput()` instead.
+- **`$stdin` never waits for the child, `writeStdInput()` does.** A string up to
+  4 KB fits into the pipe, a file or a pipe is handed over and the child reads it
+  itself. It moves the position of the descriptor but not the one PHP keeps, so
+  `ftell()` does not change and handing the same file over again starts from the
+  beginning. Only a longer string and a stream that cannot
+  be handed over (memory, HTTP, a partly read file, a stream with a filter) are
+  copied to a `tmpfile()` first; the child starts after the whole stream is read.
+  Writing them to the pipe would deadlock with a child that fills its own output
+  meanwhile, and the timeout is not checked during a write. A large chunk passed
+  to `writeStdInput()` can still block this way. PHP does not tell whether a stream
+  has a filter: `proc_open()` refuses it, and the refused call moves the position of
+  a partly read file, which is why such a file is copied without trying.
 - **Every read drains both outputs, for a limited time.** A process that fills
   the pipe nobody reads stops, so `consumeStdOutput()` reads STDERR too. After
   data arrive, `drainPipes` watches the pipes for a moment instead of sleeping:

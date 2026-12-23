@@ -24,6 +24,9 @@ final class Process
 	/** seconds after which reading of endless output is interrupted */
 	private const MaxDrainTime = 0.05;
 	private const DefaultTimeout = 60;
+
+	/** input of this size fits into the pipe even when the process does not read it */
+	private const MaxPipedInput = 4096;
 	private const StdIn = 0;
 	private const StdOut = 1;
 	private const StdErr = 2;
@@ -34,7 +37,7 @@ final class Process
 	/** @var array<string, mixed>  result of proc_get_status() */
 	private array $status = ['running' => true];
 
-	/** @var resource */
+	/** @var ?resource  null when the process reads the resource of the caller itself */
 	private mixed $inputPipe;
 
 	/** @var array<int, resource|string[]>  pipe resources, or ['file', path, mode] descriptors for discarded output */
@@ -59,7 +62,7 @@ final class Process
 	 * @param  list<string>   $arguments  Arguments passed to the executable.
 	 * @param  string[]|null  $env        Environment variables or null to use the same environment as the current process.
 	 * @param  array<string, mixed>  $options  Options for proc_open(); on Windows the executable is launched directly, without cmd.exe.
-	 * @param  mixed          $stdin      Input: string, a readable resource (its content is copied to STDIN),
+	 * @param  mixed          $stdin      Input: string, a readable resource (a file or a pipe is read by the process itself),
 	 *                                    a Process (its STDOUT is piped in), or null (STDIN stays open for writeStdInput()).
 	 * @param  mixed          $stdout     Output target: string filename, a writable resource backed by a real OS file descriptor
 	 *                                    (not php://memory etc.), false to discard, or null to capture into memory.
@@ -89,7 +92,7 @@ final class Process
 	 * @param  string         $command    Shell command to run.
 	 * @param  string[]|null  $env        Environment variables or null to use the same environment as the current process.
 	 * @param  array<string, mixed>  $options  Options for proc_open(), e.g. ['bypass_shell' => true] on Windows to skip cmd.exe.
-	 * @param  mixed          $stdin      Input: string, a readable resource (its content is copied to STDIN),
+	 * @param  mixed          $stdin      Input: string, a readable resource (a file or a pipe is read by the process itself),
 	 *                                    a Process (its STDOUT is piped in), or null (STDIN stays open for writeStdInput()).
 	 * @param  mixed          $stdout     Output target: string filename, a writable resource backed by a real OS file descriptor
 	 *                                    (not php://memory etc.), false to discard, or null to capture into memory.
@@ -127,15 +130,33 @@ final class Process
 		mixed $stderr,
 		private readonly ?float $timeout,
 	) {
+		$input = $this->spoolInput($stdin);
 		$descriptors = [
-			self::StdIn => $this->createInputDescriptor($stdin),
+			self::StdIn => $this->createInputDescriptor($input),
 			self::StdOut => $this->createOutputDescriptor(self::StdOut, $stdout),
 			self::StdErr => $this->createOutputDescriptor(self::StdErr, $stderr),
 		];
 
-		$process = @proc_open($command, $descriptors, $pipes, $directory, $env, $options); // @ is escalated to exception
+		$pipes = [];
+		$error = '';
+		$start = function () use ($command, &$descriptors, &$pipes, $directory, $env, $options, &$error): mixed {
+			return Callback::invokeSafe(
+				'proc_open',
+				[$command, $descriptors, &$pipes, $directory, $env, $options],
+				function (string $message) use (&$error): void {
+					$error = $message;
+				},
+			);
+		};
+		$process = $start();
+		if (!$process && is_resource($stdin) && $input === $stdin && str_contains($error, 'filtered stream')) {
+			// a stream with a filter cannot be handed over, which only this failure reveals; nothing has been started yet
+			$descriptors[self::StdIn] = $input = $this->storeInput($stdin);
+			$process = $start();
+		}
+
 		if (!is_resource($process)) {
-			throw new ProcessFailedException('Failed to start process: ' . Helpers::getLastError());
+			throw new ProcessFailedException("Failed to start process: $error");
 		}
 
 		$this->process = $process;
@@ -150,7 +171,11 @@ final class Process
 			);
 		}
 
-		$this->writeInitialInput($stdin);
+		if (is_resource($stdin) && $this->inputPipe === $stdin) {
+			$this->inputPipe = null; // belongs to the caller
+		}
+
+		$this->writeInitialInput($input);
 		$this->startTime = microtime(as_float: true);
 	}
 
@@ -381,6 +406,7 @@ final class Process
 	 */
 	private function writeToPipe(string $string): void
 	{
+		assert($this->inputPipe !== null);
 		$length = strlen($string);
 		for ($written = 0; $written < $length; $written += $bytes) {
 			$bytes = fwrite($this->inputPipe, substr($string, $written));
@@ -462,26 +488,65 @@ final class Process
 
 
 	/**
-	 * Sends the initial input to the process: writes and closes a string or stream input,
+	 * Moves a string that might not fit into the pipe, or a stream the process cannot read itself (memory, HTTP,
+	 * a partly read file), to a temporary file, which the process reads at its own pace. Any other input is returned as is.
+	 */
+	private function spoolInput(mixed $input): mixed
+	{
+		if (is_string($input)) {
+			$direct = strlen($input) <= self::MaxPipedInput;
+		} elseif (is_resource($input)) {
+			$meta = stream_get_meta_data($input);
+			// what PHP has already read from a pipe into its buffer would be lost,
+			// and the position in a file does not match the data when the stream has a filter
+			$direct = $meta['stream_type'] === 'STDIO' && ($meta['seekable'] ? ftell($input) === 0 : !$meta['unread_bytes']);
+		} else {
+			$direct = true;
+		}
+
+		return $direct ? $input : $this->storeInput($input);
+	}
+
+
+	/**
+	 * Copies a string or the rest of a stream to a temporary file.
+	 * @return resource
+	 */
+	private function storeInput(mixed $input): mixed
+	{
+		$file = tmpfile();
+		if (is_string($input)) {
+			$stored = $file && @fwrite($file, $input) === strlen($input); // @ is escalated to exception
+		} else {
+			do { // stream_copy_to_stream() fails on Windows before PHP 8.6 when there is nothing left to read
+				$chunk = @fread($input, 8192); // @ is escalated to exception
+				$stored = $file && $chunk !== false && @fwrite($file, $chunk) === strlen($chunk); // @ is escalated to exception
+			} while ($stored && $chunk !== '');
+		}
+
+		if (!$stored) {
+			throw new Nette\IOException('Unable to store the input of the process in a temporary file. ' . Helpers::getLastError());
+		}
+
+		rewind($file);
+		return $file;
+	}
+
+
+	/**
+	 * Sends the initial input to the process: writes a string and closes STDIN (a resource needs no writing),
 	 * or leaves STDIN open when input is null (until closeStdInput()) or another Process (fed by that process).
 	 * The input type was already validated by createInputDescriptor().
-	 *
-	 * Note: a string or stream input is written upfront, so if it is large and the process does not read it
-	 * while filling its own output, this can block; in that case pass null and feed STDIN via writeStdInput().
 	 */
 	private function writeInitialInput(mixed $input): void
 	{
 		if ($input === null || $input instanceof self) {
-			// STDIN stays open
-
+			return; // STDIN stays open
 		} elseif (is_string($input)) {
 			$this->writeToPipe($input);
-			$this->closeStdInput();
-
-		} elseif (is_resource($input)) {
-			stream_copy_to_stream($input, $this->inputPipe);
-			$this->closeStdInput();
 		}
+
+		$this->closeStdInput();
 	}
 
 
@@ -490,8 +555,10 @@ final class Process
 	 */
 	private function createInputDescriptor(mixed $input): mixed
 	{
-		if ($input === null || is_string($input) || is_resource($input)) {
+		if ($input === null || is_string($input)) {
 			return ['pipe', 'r'];
+		} elseif (is_resource($input)) {
+			return $input;
 		} elseif (!$input instanceof self) {
 			throw new Nette\InvalidArgumentException('Input must be string, resource, Process or null, ' . get_debug_type($input) . ' given.');
 		} elseif (Helpers::IsWindows) {
