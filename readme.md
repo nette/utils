@@ -1,6 +1,9 @@
 Nette Utility Classes
 =====================
 
+> [!WARNING]
+> Version 3.2 has reached its end of support. Please upgrade to the [latest version](https://github.com/nette/utils).
+
 [![Downloads this Month](https://img.shields.io/packagist/dm/nette/utils.svg)](https://packagist.org/packages/nette/utils)
 [![Tests](https://github.com/nette/utils/workflows/Tests/badge.svg?branch=master)](https://github.com/nette/utils/actions)
 [![Coverage Status](https://coveralls.io/repos/github/nette/utils/badge.svg?branch=master)](https://coveralls.io/github/nette/utils?branch=master)
