@@ -17,10 +17,11 @@ itself the invariant:
   **`Generator`**.
 
 The trap: `Arrays::map` gives you a re-usable array; `Iterables::map` gives you a
-**single-use, non-rewindable** Generator — iterate it twice and the second pass is
-empty. Some `Arrays` methods still accept `iterable` inputs, which blurs the line
-(a standing cleanup, `arrays-deprecace-iterable`). When an agent needs a value it
-can traverse more than once, it must not hand back an `Iterables` result.
+**single-use, non-rewindable** Generator — iterate it twice and the second pass
+throws an exception. Some `Arrays` methods still accept `iterable` inputs, which
+blurs the line (a standing cleanup, `arrays-deprecace-iterable`). When an agent
+needs a value it can traverse more than once, it must not hand back an
+`Iterables` result.
 
 ### Strings: UTF-8 assumed, extensions required
 

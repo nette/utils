@@ -87,8 +87,8 @@ composer phpstan
 - **`Finder` is one of the two real engines.** `glob()` resolves the fixed prefix and
   manual traversal handles `**` (`splitRecursivePart`); `from()` = `in()` + `/**`;
   case-sensitivity is platform-dependent (the `i` flag is added only on Windows); and
-  **`exclude()` uses a separate ad-hoc grammar** that diverges from the find-mask
-  grammar - a documented source of silent mismatches. See `docs/internals.md`.
+  **`exclude()` speaks the same grammar as `find()`**, only a trailing `/`, `/*` or
+  `/**` decides what exactly is excluded. See `docs/internals.md`.
 - **`Process` is the other engine** (stateful, wraps `proc_open`).
   `runExecutable()` bypasses the shell (argv array, no escaping); `runCommand()` goes
   through the shell - never pass unescaped input to it. **Default `$timeout` is 60 s,
