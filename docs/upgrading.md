@@ -1,5 +1,17 @@
 # Upgrading nette/utils
 
+## 4.1.7
+
+- **Changed** `Nette\Utils\Type::fromString()` now returns the plain type `mixed` for `?mixed`, whose `getNames()` is `['mixed']`; previously it returned a nullable type printed as `?mixed` with the names `['mixed', 'null']` (c53faf41)
+- **Changed** `Nette\Utils\Type::fromString()` now recognizes `null` written in any letter case, so `NULL|int` gives the simple type `?int` whose `getSingleName()` is `int`, and null is moved to the end of `getNames()`; previously only the lowercase `null` was recognized, the type stayed a union that is not simple and `getSingleName()` returned null (c53faf41)
+- **Changed** `Nette\Utils\Strings::toAscii()` now transliterates a string longer than 500 characters by pieces; previously always as a whole; the output of such a string may differ in scripts whose transliteration depends on the neighbouring character, such as Chinese (3d71ea0f)
+- **Changed** `Nette\Utils\Strings::webalize()` now transliterates a string longer than 500 characters by pieces; previously always as a whole; the output of such a string may differ in scripts whose transliteration depends on the neighbouring character, such as Chinese; keep the stored slugs instead of generating them again (3d71ea0f)
+- **Changed** `$stdin` of `Nette\Utils\Process::runExecutable()`: a pipe resource or a file resource positioned at its beginning is now read by the process itself while it runs; previously its content was copied to STDIN when the process was started; do not modify the file until the process finishes, or pass its content as a string; `ftell()` of the resource stays at the beginning, so passing the same file to another process sends its content again, previously the rest of it, which was empty (0c6866c6)
+- **Changed** `$stdin` of `Nette\Utils\Process::runCommand()`: a pipe resource or a file resource positioned at its beginning is now read by the process itself while it runs; previously its content was copied to STDIN when the process was started; do not modify the file until the process finishes, or pass its content as a string; `ftell()` of the resource stays at the beginning, so passing the same file to another process sends its content again, previously the rest of it, which was empty (0c6866c6)
+- **Changed** `$stdin` of `Nette\Utils\Process::runExecutable()`: a string longer than 4096 bytes and a stream that the process cannot read itself (memory, HTTP, a partly read file, a stream with a filter) now go through a temporary file; previously they were written to STDIN directly; the temporary directory must be writable, otherwise `Nette\IOException` is thrown (0c6866c6)
+- **Changed** `$stdin` of `Nette\Utils\Process::runCommand()`: a string longer than 4096 bytes and a stream that the process cannot read itself (memory, HTTP, a partly read file, a stream with a filter) now go through a temporary file; previously they were written to STDIN directly; the temporary directory must be writable, otherwise `Nette\IOException` is thrown (0c6866c6)
+- **Changed** `Nette\Utils\Process` on Windows with PHP 8.5 and newer now ends the captured output when the process exits, as it does elsewhere; previously it also waited for a descendant that inherited STDOUT or STDERR and outlived the process, regardless of `$timeout`, and added its output; to get that output, let the process wait for the descendant (2644ea68)
+
 ## 4.1.5
 
 - **Renamed** `Nette\Utils\Html::fromHtml()` → `Nette\Utils\Html::html()`; the old name is silently deprecated (5925b5e9)
