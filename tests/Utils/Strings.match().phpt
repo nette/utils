@@ -35,6 +35,7 @@ Assert::same(
 	Strings::match('žb', '#(b)(*MARK:foo)#', captureOffset: true, utf8: true),
 ); // name of a mark is no group
 Assert::same(['e', null], Strings::match('hello world!', '#e(x)*#', unmatchedAsNull: true));
+Assert::same(['e', null], Strings::match('hello world!', '#e(x)*#', PREG_UNMATCHED_AS_NULL, utf8: true));
 
 Assert::same(['ll'], Strings::match('hello world!', '#[e-l]+#', offset: 2));
 

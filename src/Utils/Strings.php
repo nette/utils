@@ -559,7 +559,7 @@ class Strings
 
 		$pattern .= $utf8 ? 'u' : '';
 		$m = self::pcre('preg_split', [$pattern, $subject, $limit, $flags | PREG_SPLIT_DELIM_CAPTURE]);
-		return $utf8 && $captureOffset
+		return $utf8 && ($flags & PREG_SPLIT_OFFSET_CAPTURE)
 			? self::createOffsetConverter($subject)($m)
 			: $m;
 	}
@@ -594,7 +594,7 @@ class Strings
 			return null;
 		} elseif (!self::pcre('preg_match', [$pattern, $subject, &$m, $flags, $offset])) {
 			return null;
-		} elseif ($utf8 && $captureOffset) {
+		} elseif ($utf8 && ($flags & PREG_OFFSET_CAPTURE)) {
 			return self::createOffsetConverter($subject)($m);
 		} else {
 			return $m;
@@ -669,7 +669,7 @@ class Strings
 			($flags & PREG_PATTERN_ORDER) ? $flags : ($flags | PREG_SET_ORDER),
 			$offset,
 		]);
-		return $utf8 && $captureOffset
+		return $utf8 && ($flags & PREG_OFFSET_CAPTURE)
 			? array_map(self::createOffsetConverter($subject), $m)
 			: $m;
 	}

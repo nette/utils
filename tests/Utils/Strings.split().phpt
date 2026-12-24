@@ -67,5 +67,6 @@ Assert::same([
 ], Strings::split('žluťoučký kůň', '#([a-z]+)\s*#u', captureOffset: true, utf8: true));
 
 Assert::same(['', ' ', ''], Strings::split('žluťoučký kůň', '#\w+#', utf8: true)); // without modifier
+Assert::same([' '], Strings::split('žluťoučký kůň', '#\w+#', PREG_SPLIT_NO_EMPTY, utf8: true));
 
 Assert::same(['a', ',', 'b, c'], Strings::split('a, b, c', '#(,)\s*#', limit: 2));

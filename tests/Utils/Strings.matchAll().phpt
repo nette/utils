@@ -86,6 +86,8 @@ Assert::same(
 	Strings::matchAll('žbžb', '#b(*MARK:foo)#', captureOffset: true, patternOrder: true, utf8: true),
 );
 
+Assert::same([['žluťoučký', 'kůň']], Strings::matchAll('žluťoučký kůň', '#\w+#', PREG_PATTERN_ORDER, utf8: true));
+
 Assert::same([['l'], ['k'], ['k']], Strings::matchAll('žluťoučký kůň', '#[e-l]+#u', offset: 2));
 
 Assert::same([['k'], ['k']], Strings::matchAll('žluťoučký kůň', '#[e-l]+#u', offset: 2, utf8: true));
