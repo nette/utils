@@ -72,6 +72,20 @@ Assert::same([
 	[['u', 2], ['u', 5], ['', 8], ['', 11]],
 ], Strings::matchAll('žluťoučký kůň!', '#([a-z])([a-z]*)#u', captureOffset: true, patternOrder: true, utf8: true));
 
+Assert::same([
+	[['ů', 11], ['', -1], ['ů', 11]],
+	[['ň', 12], ['', -1], ['ň', 12]],
+], Strings::matchAll('žluťoučký kůň!', '#(x)?([ůň])#', captureOffset: true, utf8: true)); // unmatched group
+
+Assert::same(
+	[[['b', 1], 'MARK' => 'foo'], [['b', 3], 'MARK' => 'foo']],
+	Strings::matchAll('žbžb', '#b(*MARK:foo)#', captureOffset: true, utf8: true),
+);
+Assert::same(
+	[[['b', 1], ['b', 3]], 'MARK' => ['foo', 'foo']],
+	Strings::matchAll('žbžb', '#b(*MARK:foo)#', captureOffset: true, patternOrder: true, utf8: true),
+);
+
 Assert::same([['l'], ['k'], ['k']], Strings::matchAll('žluťoučký kůň', '#[e-l]+#u', offset: 2));
 
 Assert::same([['k'], ['k']], Strings::matchAll('žluťoučký kůň', '#[e-l]+#u', offset: 2, utf8: true));

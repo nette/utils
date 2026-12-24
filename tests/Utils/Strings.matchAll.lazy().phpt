@@ -71,6 +71,11 @@ Assert::same([
 	[['k', 10], ['k', 10], ['', 11]],
 ], iterator_to_array(Strings::matchAll('žluťoučký kůň!', '#([a-z])([a-z]*)#u', captureOffset: true, utf8: true, lazy: true)));
 
+Assert::same([
+	[['ů', 11], ['', -1], ['ů', 11]],
+	[['ň', 12], ['', -1], ['ň', 12]],
+], iterator_to_array(Strings::matchAll('žluťoučký kůň!', '#(x)?([ůň])#', captureOffset: true, utf8: true, lazy: true))); // unmatched group
+
 Assert::same(
 	[['l'], ['k'], ['k']],
 	iterator_to_array(Strings::matchAll('žluťoučký kůň', '#[e-l]+#u', offset: 2, lazy: true)),

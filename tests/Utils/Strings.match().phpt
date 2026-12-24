@@ -25,6 +25,15 @@ Assert::same([[' ', 12]], Strings::match('россия - враг', '#\s+#u', PR
 Assert::same([[' ', 12]], Strings::match('россия - враг', '#\s+#u', captureOffset: true));
 
 Assert::same([[' ', 6]], Strings::match('россия - враг', '#\s+#u', captureOffset: true, utf8: true));
+Assert::same([['р', 8], ['', -1], ['р', 8]], Strings::match('Россия враг', '#(x)?(р)#', captureOffset: true, utf8: true)); // unmatched group
+Assert::same(
+	[['150 Kč', 4], ['150', 4], ['', -1], ['Kč', 8]],
+	Strings::match('daň 150 Kč', '#(\d+)(,\d+)? (Kč)#', captureOffset: true, utf8: true),
+); // groups behind an unmatched one
+Assert::same(
+	[['b', 1], ['b', 1], 'MARK' => 'foo'],
+	Strings::match('žb', '#(b)(*MARK:foo)#', captureOffset: true, utf8: true),
+); // name of a mark is no group
 Assert::same(['e', null], Strings::match('hello world!', '#e(x)*#', unmatchedAsNull: true));
 
 Assert::same(['ll'], Strings::match('hello world!', '#[e-l]+#', offset: 2));

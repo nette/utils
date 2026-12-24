@@ -38,6 +38,14 @@ Assert::same(
 	'žl1uťoučk7ý k10ůň!',
 	Strings::replace('žluťoučký kůň!', '#[e-l]+#u', fn($m) => implode('', $m[0]), captureOffset: true, utf8: true),
 );
+Assert::same(
+	'žb2',
+	Strings::replace('abň', ['#a#', '#ň#'], fn($m) => $m[0][0] === 'a' ? 'ž' : (string) $m[0][1], captureOffset: true, utf8: true),
+); // offset in the result of the previous pattern
+Assert::same(
+	'ž0až3b',
+	Strings::replace('aabb', ['#a#', '#b#'], fn($m) => 'ž' . $m[0][1], limit: 1, captureOffset: true, utf8: true),
+); // the limit is applied to each pattern
 Strings::replace('hello world!', '#e(x)*#', fn($m) => Assert::null($m[1]), unmatchedAsNull: true);
 
 // utf-8 without modifier

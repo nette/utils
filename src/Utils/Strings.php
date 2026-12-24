@@ -692,9 +692,14 @@ class Strings
 
 			$flags = ($captureOffset ? PREG_OFFSET_CAPTURE : 0) | ($unmatchedAsNull ? PREG_UNMATCHED_AS_NULL : 0);
 			if ($utf8) {
-				$pattern = is_array($pattern) ? array_map(fn($item) => $item . 'u', $pattern) : $pattern . 'u';
+				$pattern = array_map(fn($item) => $item . 'u', (array) $pattern);
 				if ($captureOffset) {
-					$replacement = fn($m) => $replacement(self::bytesToChars($subject, [$m])[0]);
+					foreach ($pattern as $item) { // each one is applied to the result of the previous one
+						$callback = fn($m) => $replacement(self::bytesToChars($subject, [$m])[0]);
+						$subject = self::pcre('preg_replace_callback', [$item, $callback, $subject, $limit, 0, $flags]);
+					}
+
+					return $subject;
 				}
 			}
 
@@ -714,15 +719,17 @@ class Strings
 
 
 	/**
-	 * @param  list<array<array{string, int}>>  $groups
-	 * @return list<array<array{string, int}>>
+	 * @param  list<array<array{string, int}|string>>  $groups
+	 * @return list<array<array{string, int}|string>>
 	 */
 	private static function bytesToChars(string $s, array $groups): array
 	{
 		$lastBytes = $lastChars = 0;
 		foreach ($groups as &$matches) {
 			foreach ($matches as &$match) {
-				if ($match[1] > $lastBytes) {
+				if (is_string($match) || $match[1] === -1) { // name of (*MARK) or unmatched group
+					continue;
+				} elseif ($match[1] > $lastBytes) {
 					$lastChars += self::length(substr($s, $lastBytes, $match[1] - $lastBytes));
 				} elseif ($match[1] < $lastBytes) {
 					$lastChars -= self::length(substr($s, $match[1], $lastBytes - $match[1]));
