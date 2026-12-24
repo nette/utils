@@ -560,7 +560,7 @@ class Strings
 		$pattern .= $utf8 ? 'u' : '';
 		$m = self::pcre('preg_split', [$pattern, $subject, $limit, $flags | PREG_SPLIT_DELIM_CAPTURE]);
 		return $utf8 && $captureOffset
-			? self::bytesToChars($subject, [$m])[0]
+			? self::createOffsetConverter($subject)($m)
 			: $m;
 	}
 
@@ -595,7 +595,7 @@ class Strings
 		} elseif (!self::pcre('preg_match', [$pattern, $subject, &$m, $flags, $offset])) {
 			return null;
 		} elseif ($utf8 && $captureOffset) {
-			return self::bytesToChars($subject, [$m])[0];
+			return self::createOffsetConverter($subject)($m);
 		} else {
 			return $m;
 		}
@@ -631,6 +631,7 @@ class Strings
 			return (function () use ($utf8, $captureOffset, $flags, $subject, $pattern, $offset) {
 				$counter = 0;
 				$m = [];
+				$convert = self::createOffsetConverter($subject);
 				while (
 					$offset <= strlen($subject) - ($counter ? 1 : 0)
 					&& self::pcre('preg_match', [$pattern, $subject, &$m, $flags, $offset])
@@ -640,7 +641,7 @@ class Strings
 					if (!$captureOffset) {
 						$m = array_map(fn($item) => $item[0], $m);
 					} elseif ($utf8) {
-						$m = self::bytesToChars($subject, [$m])[0];
+						$m = $convert($m);
 					}
 					yield $counter++ => $m;
 				}
@@ -664,7 +665,7 @@ class Strings
 			$offset,
 		]);
 		return $utf8 && $captureOffset
-			? self::bytesToChars($subject, $m)
+			? array_map(self::createOffsetConverter($subject), $m)
 			: $m;
 	}
 
@@ -695,7 +696,11 @@ class Strings
 				$pattern = array_map(fn($item) => $item . 'u', (array) $pattern);
 				if ($captureOffset) {
 					foreach ($pattern as $item) { // each one is applied to the result of the previous one
-						$callback = fn($m) => $replacement(self::bytesToChars($subject, [$m])[0]);
+						$convert = self::createOffsetConverter($subject);
+						$callback = function (array $m) use ($replacement, $convert) {
+							$m = $convert($m); // variable, as the callback may take it by reference
+							return $replacement($m);
+						};
 						$subject = self::pcre('preg_replace_callback', [$item, $callback, $subject, $limit, 0, $flags]);
 					}
 
@@ -719,28 +724,29 @@ class Strings
 
 
 	/**
-	 * @param  list<array<array{string, int}|string>>  $groups
-	 * @return list<array<array{string, int}|string>>
+	 * Returns a function that converts byte offsets in a match to characters. It counts from the last position,
+	 * so converting successive matches takes linear time.
+	 * @return \Closure(array<array{string, int}|string>): array<array{string, int}|string>
 	 */
-	private static function bytesToChars(string $s, array $groups): array
+	private static function createOffsetConverter(string $s): \Closure
 	{
 		$lastBytes = $lastChars = 0;
-		foreach ($groups as &$matches) {
-			foreach ($matches as &$match) {
-				if (is_string($match) || $match[1] === -1) { // name of (*MARK) or unmatched group
+		return function (array $match) use ($s, &$lastBytes, &$lastChars): array {
+			foreach ($match as &$group) {
+				if (is_string($group) || $group[1] === -1) { // name of (*MARK) or unmatched group
 					continue;
-				} elseif ($match[1] > $lastBytes) {
-					$lastChars += self::length(substr($s, $lastBytes, $match[1] - $lastBytes));
-				} elseif ($match[1] < $lastBytes) {
-					$lastChars -= self::length(substr($s, $match[1], $lastBytes - $match[1]));
+				} elseif ($group[1] > $lastBytes) {
+					$lastChars += self::length(substr($s, $lastBytes, $group[1] - $lastBytes));
+				} elseif ($group[1] < $lastBytes) {
+					$lastChars -= self::length(substr($s, $group[1], $lastBytes - $group[1]));
 				}
 
-				$lastBytes = $match[1];
-				$match[1] = $lastChars;
+				$lastBytes = $group[1];
+				$group[1] = $lastChars;
 			}
-		}
 
-		return $groups;
+			return $match;
+		};
 	}
 
 

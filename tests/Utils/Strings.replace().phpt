@@ -46,6 +46,10 @@ Assert::same(
 	'ž0až3b',
 	Strings::replace('aabb', ['#a#', '#b#'], fn($m) => 'ž' . $m[0][1], limit: 1, captureOffset: true, utf8: true),
 ); // the limit is applied to each pattern
+Assert::same(
+	'ž1',
+	Strings::replace('žb', '#b#', fn(array &$m) => (string) $m[0][1], captureOffset: true, utf8: true),
+); // callback may take the match by reference
 Strings::replace('hello world!', '#e(x)*#', fn($m) => Assert::null($m[1]), unmatchedAsNull: true);
 
 // utf-8 without modifier

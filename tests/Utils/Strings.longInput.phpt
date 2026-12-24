@@ -24,3 +24,23 @@ test('run of spaces inside the string', function () {
 	assertFast(fn() => Assert::same($s, Strings::trim(" $s ")));
 	assertFast(fn() => Assert::same($s, Strings::normalize("$s ")));
 });
+
+
+test('character offsets of many matches', function () {
+	$count = 0;
+	$check = function (array $m) use (&$count): string {
+		Assert::same($count++, $m[0][1]);
+		return '';
+	};
+	$s = str_repeat('ž', 100_000);
+	assertFast(function () use ($s, $check) {
+		foreach (Strings::matchAll($s, '#.#', captureOffset: true, utf8: true, lazy: true) as $m) {
+			$check($m);
+		}
+	});
+	Assert::same(100_000, $count);
+
+	$count = 0;
+	assertFast(fn() => Strings::replace($s, '#.#', $check, captureOffset: true, utf8: true));
+	Assert::same(100_000, $count);
+});
