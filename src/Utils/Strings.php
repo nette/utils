@@ -632,14 +632,19 @@ class Strings
 				$counter = 0;
 				$m = [];
 				$convert = self::createOffsetConverter($subject);
+				$char = preg_match('#u[a-zA-Z\s]*$#D', $pattern) ? '#.#su' : '#.#s';
 				while (
 					$offset <= strlen($subject) - ($counter ? 1 : 0)
 					&& self::pcre('preg_match', [$pattern, $subject, &$m, $flags, $offset])
 				) {
-					/** @var list<array{string, int}> $m */
-					$offset = $m[0][1] + max(1, strlen($m[0][0]));
+					/** @var array{array{string, int}, ...<array{string, int}|string>} $m */
+					$offset = $m[0][1] + strlen($m[0][0]);
+					if ($m[0][0] === '') { // moves on by one character, or past the end
+						$offset += strlen(self::match($subject, $char, offset: $offset)[0] ?? ' ');
+					}
+
 					if (!$captureOffset) {
-						$m = array_map(fn($item) => $item[0], $m);
+						$m = array_map(fn($item) => is_string($item) ? $item : $item[0], $m); // string is the name of (*MARK)
 					} elseif ($utf8) {
 						$m = $convert($m);
 					}

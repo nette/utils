@@ -26,6 +26,23 @@ Assert::same(
 	iterator_to_array(Strings::matchAll('he', '##', lazy: true)),
 );
 
+foreach (['##u', '#x?#ui', "##u\n"] as $pattern) { // empty match before a multibyte character
+	Assert::same(
+		[[['', 0]], [['', 2]], [['', 5]]],
+		iterator_to_array(Strings::matchAll('ž日😀', $pattern, captureOffset: true, lazy: true)),
+	);
+}
+
+Assert::same(
+	[[['', 0]], [['', 1]]],
+	iterator_to_array(Strings::matchAll('žu', '#x?#', captureOffset: true, utf8: true, lazy: true)),
+);
+
+Assert::same( // bytes without modifier
+	[[['', 0]], [['', 1]]],
+	iterator_to_array(Strings::matchAll('ž', '#u?#', captureOffset: true, lazy: true)),
+);
+
 
 // right edge
 Assert::same(
@@ -54,6 +71,11 @@ Assert::same([
 	['hell'],
 	['l'],
 ], iterator_to_array(Strings::matchAll('hello world!', '#[e-l]+#', lazy: true)));
+
+Assert::same(
+	[['b', 'MARK' => 'foo']],
+	iterator_to_array(Strings::matchAll('ab', '#b(*MARK:foo)#', lazy: true)),
+);
 
 
 // options
