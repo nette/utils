@@ -335,7 +335,7 @@ final class Process
 			throw new Nette\InvalidStateException('Cannot read output: it is not captured (it was redirected, discarded or piped).');
 		} elseif ($this->isRunning()) {
 			$this->enforceTimeout();
-			$this->readFromPipe($id);
+			$this->drainPipes(); // both of them, otherwise the process could block on the other one
 		}
 		return $this->extractNewData($id);
 	}

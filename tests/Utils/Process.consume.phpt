@@ -48,5 +48,15 @@ test('incremental error output consumption', function () use ($drain) {
 	Assert::same('hello' . PHP_EOL . 'world' . PHP_EOL, $process->getStdError());
 });
 
+test('a process filling the output that is not consumed does not block', function () use ($drain) {
+	$process = Process::runExecutable(getPhpCliBinary(), ['-r', 'fwrite(STDERR, str_repeat("x", 200_000)); echo "done";'], timeout: 10);
+	Assert::same('done', implode($drain($process, fn(Process $p) => $p->consumeStdOutput())));
+	Assert::same(200_000, strlen($process->consumeStdError()));
+
+	$process = Process::runExecutable(getPhpCliBinary(), ['-r', 'echo str_repeat("x", 200_000); fwrite(STDERR, "done");'], timeout: 10);
+	Assert::same('done', implode($drain($process, fn(Process $p) => $p->consumeStdError())));
+	Assert::same(200_000, strlen($process->consumeStdOutput()));
+});
+
 
 // TODO: Process::run() and Process::ensure() convenience methods
