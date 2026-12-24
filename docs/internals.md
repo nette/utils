@@ -47,6 +47,16 @@ return are unreliable ("liars"). Consequence of the `u` modifier: an invalid
 UTF-8 *subject* throws `RegexpException` at runtime; this is how the "assumes
 valid UTF-8" contract actually manifests.
 
+**Time must stay linear even without PCRE JIT.** The methods get text from
+visitors (nette/forms passes every single-line field through `trim()`), so no
+pattern may try a run of characters again from each of its positions, as
+`[...]+$` does: 40 000 spaces took 10 s. That is the purpose of `(*SKIP)` in
+`trim()`, `normalize()` and the relative-time pattern of `DateTime` and
+`DateTimeImmutable`. JIT hides the problem, therefore the `*.longInput.phpt` tests
+run without it. For the same reason `toAscii()` gives ICU a string over
+500 characters in pieces that never start with a combining mark; a shorter one
+goes whole, because the transliteration of some scripts depends on the context.
+
 ### Json: silently different defaults than native json_*
 
 - `decode()` always adds **`JSON_BIGINT_AS_STRING`** — an integer exceeding

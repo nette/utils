@@ -17,8 +17,11 @@ use function is_int, is_string;
  */
 class DateTimeImmutable extends \DateTimeImmutable implements \JsonSerializable
 {
-	/** matches relative sub-day parts (minutes, seconds, ...) that must be applied in UTC to be DST-safe */
-	private const RelativePattern = '/[+-]?\s*\d+\s+((microsecond|millisecond|[mµu]sec)s?|[mµ]s|sec(ond)?s?|min(ute)?s?|hours?)(\s+ago)?\b/iu';
+	/**
+	 * Matches relative sub-day parts (minutes, seconds, ...) that must be applied in UTC to be DST-safe.
+	 * (*SKIP) prevents quadratic time on a long run of spaces or digits.
+	 */
+	private const RelativePattern = '/[+-]?\s*+(*SKIP)\d++(*SKIP)\s++((microsecond|millisecond|[mµu]sec)s?|[mµ]s|sec(ond)?s?|min(ute)?s?|hours?)(\s+ago)?\b/iu';
 
 
 	/**
