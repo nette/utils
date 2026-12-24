@@ -142,8 +142,8 @@ class Strings
 		// remove control characters; leave \t + \n
 		$s = self::pcre('preg_replace', ['#[\x00-\x08\x0B-\x1F\x7F-\x9F]+#u', '', $s]);
 
-		// right trim
-		$s = self::pcre('preg_replace', ['#[\t ]+$#m', '', $s]);
+		// right trim; (*SKIP) prevents quadratic time on a long run of spaces inside a line
+		$s = self::pcre('preg_replace', ['#[\t ]++(*SKIP)$#m', '', $s]);
 
 		// leading and trailing blank lines
 		$s = trim($s, "\n");
@@ -462,7 +462,8 @@ class Strings
 	public static function trim(string $s, string $charlist = self::TrimCharacters): string
 	{
 		$charlist = preg_quote($charlist, '#');
-		return self::replace($s, '#^[' . $charlist . ']+|[' . $charlist . ']+$#Du');
+		// (*SKIP) prevents quadratic time on a long run of the characters inside the string
+		return self::replace($s, '#^[' . $charlist . ']+|[' . $charlist . ']++(*SKIP)$#Du');
 	}
 
 
