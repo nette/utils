@@ -208,10 +208,30 @@ subsystem). Its traps are behavioral, not structural:
 - **String/resource `$stdin` is written upfront, synchronously.** A large input
   that the child does not read while filling its own output can block; pass
   `null` and feed via `writeStdInput()` instead.
-- **Windows capture differs by PHP version.** On Windows < PHP 8.5 captured
-  output is backed by a `tmpfile()` (`stream_select()` did not work on
-  `proc_open` pipes before the 8.5 PeekNamedPipe fix); elsewhere it is anonymous
-  pipes drained non-blockingly via `stream_select()` (`readFromPipe`).
+- **Every read drains both outputs, for a limited time.** A process that fills
+  the pipe nobody reads stops, so `consumeStdOutput()` reads STDERR too. After
+  data arrive, `drainPipes` watches the pipes for a moment instead of sleeping:
+  a pipe on Windows holds about 4 KB, a writing process refills it in
+  microseconds, but a sleep takes about 15 ms there. `MaxDrainTime` interrupts
+  it, otherwise endless output would postpone the timeout.
+- **Only what is waiting in a pipe is read, on Windows by `fstat()`.** PHP cannot
+  make a pipe non-blocking there. `fstat()` returns the waiting bytes as the file
+  size (`getWaitingBytes`), in all supported PHP versions, but Microsoft does not
+  guarantee it for pipes. If it failed, the read would block and the timeout
+  would not be enforced; if it returned 0 although data are waiting, the output
+  would be lost. Only the tests on Windows detect that.
+- **`fstat()` does not count what PHP has already taken from the pipe** into the
+  buffer of the stream, hence the added `unread_bytes`. Without them the end of
+  the output gets lost.
+- **The output ends with the process, not with the pipe.** A descendant that
+  inherited STDOUT may keep the pipe open; it is not waited for and what it writes
+  later is not captured.
+- **Captured output must stay a pipe.** In a temporary file it gets overwritten
+  when the process passes its STDOUT to `proc_open()`, which moves the shared
+  position back; a `['socket']` descriptor can lose the whole output when the
+  process ends (seen on Windows with PHP 8.2 to 8.6). `stream_select()` reports
+  every pipe on Windows as ready before PHP 8.5, and since then it sleeps about
+  15 ms when none is (php/php-src#25763).
 
 ## Navigation map
 
@@ -231,4 +251,5 @@ subsystem). Its traps are behavioral, not structural:
 | Traversal, descent vs result filters | `Finder::traverseDir`, `proveFilters` |
 | Shell vs no-shell process start | `Process::runCommand` vs `runExecutable` |
 | Blocking vs incremental output reads | `Process::getStdOutput` vs `consumeStdOutput` |
-| Capture targets, platform divergence | `Process::createOutputDescriptor`, `readFromPipe` |
+| Capture targets | `Process::createOutputDescriptor` |
+| Reading of captured output, platform divergence | `Process::drainPipes`, `readFromPipe`, `getWaitingBytes` |

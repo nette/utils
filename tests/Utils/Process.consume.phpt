@@ -48,6 +48,12 @@ test('incremental error output consumption', function () use ($drain) {
 	Assert::same('hello' . PHP_EOL . 'world' . PHP_EOL, $process->getStdError());
 });
 
+test('large output is consumed whole', function () use ($drain) {
+	$process = Process::runExecutable(getPhpCliBinary(), ['-r', 'for ($i = 1; $i <= 100_000; $i++) { echo "$i\n"; }'], timeout: 10);
+	$chunks = $drain($process, fn(Process $p) => $p->consumeStdOutput());
+	Assert::same(implode("\n", range(1, 100_000)) . "\n", implode($chunks));
+});
+
 test('a process filling the output that is not consumed does not block', function () use ($drain) {
 	$process = Process::runExecutable(getPhpCliBinary(), ['-r', 'fwrite(STDERR, str_repeat("x", 200_000)); echo "done";'], timeout: 10);
 	Assert::same('done', implode($drain($process, fn(Process $p) => $p->consumeStdOutput())));

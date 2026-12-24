@@ -9,7 +9,6 @@ namespace Nette\Utils;
 
 use Nette;
 use function is_resource, is_string, strlen;
-use const PHP_VERSION_ID;
 
 
 /**
@@ -18,6 +17,12 @@ use const PHP_VERSION_ID;
 final class Process
 {
 	private const PollInterval = 10_000;
+
+	/** seconds in which a writing process refills the pipe, much sooner than a sleep ends */
+	private const RefillTime = 0.0002;
+
+	/** seconds after which reading of endless output is interrupted */
+	private const MaxDrainTime = 0.05;
 	private const DefaultTimeout = 60;
 	private const StdIn = 0;
 	private const StdOut = 1;
@@ -43,9 +48,6 @@ final class Process
 
 	/** @var array<int, true> Output IDs whose target resource was supplied by the caller and must not be closed here. */
 	private array $callerOutputs = [];
-
-	/** @var array<int, true> Output IDs whose pipe is backed by a temporary file (Windows < 8.5 workaround). */
-	private array $fileBackedOutputs = [];
 	private float $startTime;
 	private bool $detached = false;
 
@@ -219,13 +221,19 @@ final class Process
 
 	/**
 	 * Reads any new data from the captured pipes into the buffers, so a process producing more output
-	 * than the OS pipe buffer holds does not block. With $final (process already finished) reads to EOF.
+	 * than the OS pipe buffer holds does not block. Goes on while the process keeps writing, up to MaxDrainTime.
 	 */
-	private function drainPipes(bool $final = false): void
+	private function drainPipes(): void
 	{
-		foreach ([self::StdOut, self::StdErr] as $id) {
-			$this->readFromPipe($id, $final);
-		}
+		$now = $until = microtime(as_float: true);
+		$end = $now + self::MaxDrainTime;
+		do {
+			$length = $this->readFromPipe(self::StdOut) + $this->readFromPipe(self::StdErr);
+			$now = microtime(as_float: true);
+			if ($length) {
+				$until = min($now + self::RefillTime, $end);
+			}
+		} while ($now < $until);
 	}
 
 
@@ -424,42 +432,32 @@ final class Process
 
 
 	/**
-	 * Reads any new data from the specified pipe and appends it to the buffer. Does nothing if the output
-	 * is not captured or the pipe is already closed (or handed over to another process).
+	 * Reads the data waiting in the specified pipe, appends it to the buffer and returns its length. Does nothing
+	 * if the output is not captured or the pipe is already closed (or handed over to another process).
 	 */
-	private function readFromPipe(int $id, bool $final = false): void
+	private function readFromPipe(int $id): int
 	{
 		$pipe = $this->outputPipes[$id] ?? null;
 		if (!isset($this->outputBuffers[$id]) || !is_resource($pipe)) {
-			return;
-
-		} elseif (isset($this->fileBackedOutputs[$id])) {
-			// Windows < 8.5: captured output is a temporary file; read whatever was appended since last time
-			fseek($pipe, strlen($this->outputBuffers[$id]));
-			$this->outputBuffers[$id] .= stream_get_contents($pipe);
-
-		} elseif ($final) {
-			// the process has finished, everything is buffered in the pipe; non-blocking read on POSIX
-			// (cannot hang on a leaked descendant still holding the write end), blocking read to EOF on
-			// Windows, where non-blocking mode does not work and stream_select() may miss buffered data
-			stream_set_blocking($pipe, Helpers::IsWindows);
-			$this->outputBuffers[$id] .= stream_get_contents($pipe);
-
-		} else {
-			// non-blocking drain: stream_set_blocking(false) works on POSIX only, so reads are also
-			// guarded by stream_select(), which works on Windows pipes since PHP 8.5 (PeekNamedPipe fix)
-			stream_set_blocking($pipe, false);
-			$read = [$pipe];
-			$write = $except = [];
-			while (@stream_select($read, $write, $except, 0, 0) > 0) { // @ an interrupting signal triggers a warning
-				$chunk = fread($pipe, 8192);
-				if ($chunk === false || $chunk === '') {
-					break;
-				}
-				$this->outputBuffers[$id] .= $chunk;
-				$read = [$pipe];
-			}
+			return 0;
 		}
+
+		// a pipe on Windows always blocks, so only what is waiting in it is read
+		stream_set_blocking($pipe, enable: false);
+		$data = stream_get_contents($pipe, Helpers::IsWindows ? self::getWaitingBytes($pipe) : null);
+		$this->outputBuffers[$id] .= $data;
+		return strlen($data);
+	}
+
+
+	/**
+	 * Returns the number of bytes that can be read from the pipe on Windows without blocking, or null if it cannot be found out.
+	 * @param  resource  $pipe
+	 */
+	private static function getWaitingBytes($pipe): ?int
+	{
+		$stat = @fstat($pipe); // @ Windows does not guarantee it for pipes
+		return $stat ? $stat['size'] + stream_get_meta_data($pipe)['unread_bytes'] : null;
 	}
 
 
@@ -523,11 +521,6 @@ final class Process
 		} elseif ($output === null) {
 			$this->outputBuffers[$id] = '';
 			$this->outputBufferOffsets[$id] = 0;
-			if (Helpers::IsWindows && PHP_VERSION_ID < 80500) {
-				// Windows < 8.5: stream_select() doesn't work on pipes, capture into a temp file that reads non-blockingly
-				$this->fileBackedOutputs[$id] = true;
-				return tmpfile();
-			}
 			return ['pipe', 'w'];
 
 		} else {
@@ -541,7 +534,7 @@ final class Process
 	 */
 	private function close(): void
 	{
-		$this->drainPipes(final: true);
+		$this->drainPipes();
 		$this->closeStdInput();
 		$this->closeOutputPipes();
 		proc_close($this->process);
@@ -550,7 +543,6 @@ final class Process
 
 	/**
 	 * Closes the output pipes that this class opened; resources supplied by the caller are left untouched.
-	 * (The temporary file backing captured output on Windows < 8.5 is removed by fclose() itself.)
 	 */
 	private function closeOutputPipes(): void
 	{
