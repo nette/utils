@@ -56,6 +56,9 @@ pattern may try a run of characters again from each of its positions, as
 run without it. For the same reason `toAscii()` gives ICU a string over
 500 characters in pieces that never start with a combining mark; a shorter one
 goes whole, because the transliteration of some scripts depends on the context.
+The exception is `normalize()` and `compare()` on a long run of different combining
+marks: Unicode normalization has to sort them and `Normalizer` does it in quadratic
+time. That is accepted and documented, not a defect to be worked around.
 
 ### Json: silently different defaults than native json_*
 

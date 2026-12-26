@@ -131,6 +131,8 @@ class Strings
 	/**
 	 * Removes control characters, normalizes line breaks to `\n`, removes leading and trailing blank lines,
 	 * trims end spaces on lines, normalizes UTF-8 to the normal form of NFC.
+	 * Unicode normalization sorts combining marks, so a long run of different ones may take quadratic time;
+	 * limit the length of untrusted text.
 	 */
 	public static function normalize(string $s): string
 	{
@@ -351,6 +353,7 @@ class Strings
 	 * Compares two UTF-8 strings or their parts, without taking character case into account. If length is null, whole strings are compared,
 	 * if it is negative, the corresponding number of characters from the end of the strings is compared,
 	 * otherwise the appropriate number of characters from the beginning is compared.
+	 * A long run of different combining marks may take quadratic time, see normalize().
 	 */
 	public static function compare(string $left, string $right, ?int $length = null): bool
 	{
