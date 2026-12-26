@@ -232,9 +232,10 @@ subsystem). Its traps are behavioral, not structural:
   has a filter: `proc_open()` refuses it, and the refused call moves the position of
   a partly read file, which is why such a file is copied without trying.
 - **Every read drains both outputs, for a limited time.** A process that fills
-  the pipe nobody reads stops, so `consumeStdOutput()` reads STDERR too. After
-  data arrive, `drainPipes` watches the pipes for a moment instead of sleeping:
-  a pipe on Windows holds about 4 KB, a writing process refills it in
+  the pipe nobody reads stops, so `isRunning()` reads them as well, otherwise a
+  loop asking only that would never end, and `consumeStdOutput()` reads STDERR
+  too. After data arrive, `drainPipes` watches the pipes for a moment instead of
+  sleeping: a pipe on Windows holds about 4 KB, a writing process refills it in
   microseconds, but a sleep takes about 15 ms there. `MaxDrainTime` interrupts
   it, otherwise endless output would postpone the timeout.
 - **Only what is waiting in a pipe is read, on Windows by `fstat()`.** PHP cannot

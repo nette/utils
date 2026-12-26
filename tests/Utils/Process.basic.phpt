@@ -71,6 +71,17 @@ test('is running', function () {
 	Assert::false($process->isRunning());
 });
 
+test('isRunning() reads the output, so the process does not stop when the pipe is full', function () {
+	$process = Process::runExecutable(getPhpCliBinary(), ['-r', 'echo str_repeat("x", 200000); fwrite(STDERR, str_repeat("y", 200000));']);
+	$end = microtime(as_float: true) + 10;
+	while ($process->isRunning() && microtime(as_float: true) < $end) {
+		usleep(1000);
+	}
+	Assert::false($process->isRunning());
+	Assert::same(200_000, strlen($process->getStdOutput()));
+	Assert::same(200_000, strlen($process->getStdError()));
+});
+
 test('get pid', function () {
 	$process = Process::runExecutable(getPhpCliBinary(), ['-r', 'sleep(1);']);
 	Assert::type('int', $process->getPid());

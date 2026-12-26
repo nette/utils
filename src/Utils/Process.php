@@ -211,7 +211,8 @@ final class Process
 
 
 	/**
-	 * Checks if the process is currently running.
+	 * Checks if the process is currently running. Reads the output captured in the meantime, so the process
+	 * does not stop when it fills the pipe.
 	 */
 	public function isRunning(): bool
 	{
@@ -220,7 +221,9 @@ final class Process
 		}
 
 		$this->status = proc_get_status($this->process);
-		if (!$this->status['running']) {
+		if ($this->status['running']) {
+			$this->drainPipes();
+		} else {
 			$this->close();
 		}
 
@@ -238,7 +241,6 @@ final class Process
 	{
 		while ($this->isRunning()) {
 			$this->enforceTimeout();
-			$this->drainPipes();
 			$this->dispatchCallback($callback);
 			usleep(self::PollInterval);
 		}
@@ -371,7 +373,6 @@ final class Process
 			throw new Nette\InvalidStateException('Cannot read output: it is not captured (it was redirected, discarded or piped).');
 		} elseif ($this->isRunning()) {
 			$this->enforceTimeout();
-			$this->drainPipes(); // both of them, otherwise the process could block on the other one
 		}
 		return $this->extractNewData($id);
 	}
