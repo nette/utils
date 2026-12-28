@@ -4,8 +4,6 @@
 
 - **Changed** `Nette\Utils\Type::fromString()` now returns the plain type `mixed` for `?mixed`, whose `getNames()` is `['mixed']`; previously it returned a nullable type printed as `?mixed` with the names `['mixed', 'null']` (c53faf41)
 - **Changed** `Nette\Utils\Type::fromString()` now recognizes `null` written in any letter case, so `NULL|int` gives the simple type `?int` whose `getSingleName()` is `int`, and null is moved to the end of `getNames()`; previously only the lowercase `null` was recognized, the type stayed a union that is not simple and `getSingleName()` returned null (c53faf41)
-- **Changed** `Nette\Utils\Strings::toAscii()` now transliterates a string longer than 500 characters by pieces; previously always as a whole; the output of such a string may differ in scripts whose transliteration depends on the neighbouring character, such as Chinese (3d71ea0f)
-- **Changed** `Nette\Utils\Strings::webalize()` now transliterates a string longer than 500 characters by pieces; previously always as a whole; the output of such a string may differ in scripts whose transliteration depends on the neighbouring character, such as Chinese; keep the stored slugs instead of generating them again (3d71ea0f)
 - **Changed** `$stdin` of `Nette\Utils\Process::runExecutable()`: a pipe resource or a file resource positioned at its beginning is now read by the process itself while it runs; previously its content was copied to STDIN when the process was started; do not modify the file until the process finishes, or pass its content as a string; `ftell()` of the resource stays at the beginning, so passing the same file to another process sends its content again, previously the rest of it, which was empty (0c6866c6)
 - **Changed** `$stdin` of `Nette\Utils\Process::runCommand()`: a pipe resource or a file resource positioned at its beginning is now read by the process itself while it runs; previously its content was copied to STDIN when the process was started; do not modify the file until the process finishes, or pass its content as a string; `ftell()` of the resource stays at the beginning, so passing the same file to another process sends its content again, previously the rest of it, which was empty (0c6866c6)
 - **Changed** `$stdin` of `Nette\Utils\Process::runExecutable()`: a string longer than 4096 bytes and a stream that the process cannot read itself (memory, HTTP, a partly read file, a stream with a filter) now go through a temporary file; previously they were written to STDIN directly; the temporary directory must be writable, otherwise `Nette\IOException` is thrown (0c6866c6)
@@ -93,7 +91,6 @@
 
 ## 4.0.2
 
-- **Signature** `Nette\StaticClass::__construct()`: the constructor is now `private` and no longer throws `\Error` itself; instantiating such a class is rejected by PHP and reflection reports the class as not instantiable (dd7502e7)
 - **Changed** `Nette\Utils\Strings::length()` now tests for the mbstring extension itself and falls back to `iconv_strlen()`; previously it tested for the `mb_strlen()` function, so the result may differ where that function came only from a polyfill (380966d6)
 
 ## 4.0.1
@@ -160,6 +157,12 @@
 - **Changed** `Nette\Utils\Finder::exclude()` mask semantics: a trailing `/`, `/*` or `/**` now decides whether only the descent into a directory is skipped or matched entries are filtered out too; previously the mask only skipped the descent (58eb1e80)
 - **Changed** `Nette\Utils\Finder` now silently skips an unreadable directory; previously the iterator let an exception escape that only a `catch (\UnexpectedValueException)` caught; call `ignoreUnreadableDirs(false)` to get an exception again, now `Nette\InvalidStateException` (d422dd05)
 - **Changed** `Nette\Utils\Finder::findFiles()` and `Nette\Utils\Finder::files()` now throw `Nette\InvalidArgumentException` for a mask ending with `/`; previously it was silently accepted (d51381f6)
+
+## 3.2.11
+
+- **Signature** `Nette\StaticClass::__construct()`: the constructor is now `private` and no longer throws `\Error` itself; instantiating such a class is rejected by PHP and reflection reports the class as not instantiable; also in 4.0.2 (c0d40e0f)
+- **Changed** `Nette\Utils\Strings::toAscii()` now transliterates a string longer than 500 characters by pieces; previously always as a whole; the output of such a string may differ in scripts whose transliteration depends on the neighbouring character, such as Chinese; also in 4.0.12, 4.1.7 (2e75c838)
+- **Changed** `Nette\Utils\Strings::webalize()` now transliterates a string longer than 500 characters by pieces; previously always as a whole; the output of such a string may differ in scripts whose transliteration depends on the neighbouring character, such as Chinese; keep the stored slugs instead of generating them again; also in 4.0.12, 4.1.7 (2e75c838)
 
 ## 3.2.10
 
