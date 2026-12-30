@@ -10,6 +10,8 @@ use Tester\Assert;
 require __DIR__ . '/../bootstrap.php';
 
 
+Assert::same('', Strings::toAscii(''));
+Assert::same("a\tb\r\n?", Strings::toAscii("\x00a\tb\r\n\x7F?"));
 Assert::same('ZLUTOUCKY KUN oeooo--', Strings::toAscii("\u{17D}LU\u{164}OU\u{10C}K\u{DD} K\u{16E}\u{147} \u{F6}\u{151}\u{F4}o\x2d\u{2013}")); // ŽLUŤOUČKÝ KŮŇ öőôo
 Assert::same('Zlutoucky kun', Strings::toAscii("Z\u{30C}lut\u{30C}ouc\u{30C}ky\u{301} ku\u{30A}n\u{30C}")); // Žluťoučký kůň with combining characters
 Assert::same('Z `\'"^~?', Strings::toAscii("\u{17D} `'\"^~?"));
