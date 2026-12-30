@@ -29,6 +29,8 @@ test('extracts substring before a delimiter with occurrence parameter', function
 	Assert::null(Strings::before($foo, 'not-in-string'));
 	Assert::null(Strings::before($foo, 'b', -2));
 	Assert::null(Strings::before($foo, 'b', 2));
+	Assert::null(Strings::before('/a', '/', -2));
+	Assert::null(Strings::before('aaa', 'aa', -3));
 });
 
 
