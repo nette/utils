@@ -212,7 +212,8 @@ class Strings
 			]); // ® © … « » £ ¥ ² ³ µ ¹ º ¿ ˊ ˍ ˝ ` € ™ ℮ ← ↑ → ↓ ↔
 		}
 
-		$transliterator = \Transliterator::create('Any-Latin; Latin-ASCII')
+		static $transliterator;
+		$transliterator ??= \Transliterator::create('Any-Latin; Latin-ASCII')
 			?? throw new Nette\InvalidStateException('Transliterator::create() failed.');
 
 		// long string by pieces, the transliterator needs quadratic time for a long run of some scripts (Greek)
