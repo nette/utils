@@ -32,6 +32,8 @@ test('finds position of a substring with occurrence and offset', function () {
 	Assert::null(Strings::indexOf($foo, 'b', 2));
 	Assert::null(Strings::indexOf('', 'a', 1));
 	Assert::null(Strings::indexOf('', 'a', -1));
+	Assert::null(Strings::indexOf('/a', '/', -2));
+	Assert::null(Strings::indexOf('aaa', 'aa', -3));
 });
 
 

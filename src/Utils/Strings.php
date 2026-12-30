@@ -534,6 +534,9 @@ class Strings
 
 			$pos = $len - 1;
 			while (($pos = strrpos($haystack, $needle, $pos - $len)) !== false && ++$nth) {
+				if ($pos === 0) {
+					return null;
+				}
 				$pos--;
 			}
 		}

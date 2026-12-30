@@ -30,6 +30,8 @@ test('extracts substring after a delimiter with occurrence parameter', function 
 	Assert::null(Strings::after($foo, 'not-in-string'));
 	Assert::null(Strings::after($foo, 'b', -2));
 	Assert::null(Strings::after($foo, 'b', 2));
+	Assert::null(Strings::after('/a', '/', -2));
+	Assert::null(Strings::after('aaa', 'aa', -3));
 });
 
 
