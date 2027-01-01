@@ -540,7 +540,9 @@ class Html implements \ArrayAccess, \Countable, \IteratorAggregate, HtmlStringab
 		if ($query) {
 			$query = http_build_query($query, '', '&');
 			if ($query !== '') {
-				$path .= '?' . $query;
+				$end = strcspn($path, '#');
+				$separator = str_contains(substr($path, 0, $end), '?') ? '&' : '?';
+				$path = substr_replace($path, $separator . $query, $end, 0);
 			}
 		}
 
