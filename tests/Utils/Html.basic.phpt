@@ -152,6 +152,9 @@ test('email link obfuscation', function () {
 
 test('URL generation with query parameters', function () {
 	Assert::same('<a href="file.php?a=10"></a>', (string) Html::el('a')->href('file.php', ['a' => 10]));
+	Assert::same('<a href="file.php?a=10&amp;b=20"></a>', (string) Html::el('a')->href('file.php?a=10', ['b' => 20]));
+	Assert::same('<a href="file.php?a=10#top"></a>', (string) Html::el('a')->href('file.php#top', ['a' => 10]));
+	Assert::same('<a href="file.php?a=10&amp;b=20#top?"></a>', (string) Html::el('a')->href('file.php?a=10#top?', ['b' => 20]));
 });
 
 
